@@ -41,16 +41,20 @@ the week has two real points, list two.
 
 ```
 1. Overall: E2E serving throughput on MI300X 18K → 25K tok/s/GPU across this week's changes
-2. Paged-attention block-size tuning — TTFT 240ms → 197ms (~18%), `a1b2c3d`
+2. Paged-attention block-size tuning — TTFT 240ms → 197ms (~18%)
 3. (exploration, brief) FP8 KV cache — one measurement, ~20% memory saved
 ```
 
 Three lines here because that's enough to show the three roles a point can play — headline,
 finished work item, hedged exploration. A real week has however many points it has.
 
-Each line is one sentence: what was done and the outcome, with the commit/PR that backs
-it. Enough for the user to judge whether the point belongs, is worded right, and is in
-the right order — not a paragraph.
+Each line is one sentence: what was done and the outcome, as a number comparison plus a
+general description. Enough for the user to judge whether the point belongs, is worded
+right, and is in the right order — not a paragraph. When a point carries several results
+or several contributing changes, split it into sub-points as described in "On the
+summary". These lines become the summary verbatim, so they follow the summary's rules
+(see "On the summary"): no commit hashes, PR or issue numbers, branch names, file paths,
+env vars or flags. Keep the commits you found for the sections.
 
 **Point 1 is the headline — the week as a whole, not the first work item.** A reader
 who sees only line 1 should know how the week went overall. The strongest version is a
@@ -191,7 +195,9 @@ is a guide, not a rigid form.
 
 1. [Headline — the week overall, ideally one end-to-end number.]
 2. [Point 2 — a work item: what was done and what it achieved, quantified.]
-3. [Point 3 — ...]
+3. [Point 3 — total result on this line, when it has several parts:]
+   - [Contribution or result A, with its own number.]
+   - [Contribution or result B, with its own number.]
 
 ## 1. [Headline — only if there's substance beyond the sections below]
 
@@ -217,13 +223,37 @@ Short, hedged notes on work still in progress — only what was actually observe
 ### On the summary
 
 The summary is the part most people read, and it is a **numbered list** — the same points
-the user approved in step 1, in the same order and wording. One line each, no sub-bullets.
+the user approved in step 1, in the same order and wording.
 Make it stand on its own: someone should be able to read only the summary and know
 everything that mattered this week. Quantify where you can — "reduced TTFT by 18% on
 MI300X" beats "improved latency".
 
-Point 1 answers "how did the week go?" in one line, and points 2 onward answer "what
-did you do?". Many readers stop after line 1, which is why the overall result goes
+**The summary holds only number comparisons and general descriptions — no implementation
+specifics.** No commit hashes, PR / issue numbers, branch names, file paths, env vars, flags
+or internal code names: write "an SDMA-based pipeline handoff (+6.8%)", not "SDMA handoff
+(`SGLANG_PP_SDMA=1`, `609863aa70`)". The summary is read by people who will not look anything
+up; those details belong in the matching section, where the reader who wants to check them
+looks.
+
+**Split a point into sub-bullets when it bundles several results or several
+contributions** — don't cram them into one sentence. A headline that reports both a
+prefill and a decode result lists them as two sub-bullets; a work item whose total gain comes
+from several optimizations states the total on the parent line and gives each
+optimization its own sub-point with its own gain:
+
+```
+2. PP4 prefill: per-GPU throughput at concurrency 40 283k → 352k tok/s (+24%):
+   - Faster dense GEMM and indexer kernels: +13%.
+   - SDMA-based pipeline handoff: +6.8%.
+```
+
+Each sub-point is one line. Use plain `- ` sub-bullets under the numbered point and don't
+prefix them with "1.1", "2.1" or the like: in Markdown the bullet already marks the level,
+and a number after it looks odd. If the point is clear in one sentence, leave it as one
+line; sub-points are for separating numbers, not a required level.
+
+Point 1 answers "how did the week go?" in one line (or one line plus its sub-points), and
+points 2 onward answer "what did you do?". Many readers stop after line 1, which is why the overall result goes
 there rather than being left for them to infer from a list of individual changes.
 
 ### On the sections
@@ -231,8 +261,8 @@ there rather than being left for them to infer from a list of individual changes
 There is one section per summary point (except a pure roll-up point 1), numbered to
 match, in the same order. Each
 section should close on a verified outcome, not trail off into intentions. Include the
-git commits and PRs because they make the work checkable — the reader (or future you)
-can go look. Pull exact hashes from `git log`; don't approximate them.
+git commits and PRs here (not in the summary) because they make the work checkable — the
+reader (or future you) can go look. Pull exact hashes from `git log`; don't approximate them.
 
 ## Before you finish
 
@@ -243,7 +273,8 @@ longer one padded with maybes.
 
 Then check the shape: point 1 states the week's overall result (and any end-to-end number
 in it came from a real measurement, not from adding up the per-item wins), the summary is
-a numbered list, every summary point has a matching numbered section, and the numbering,
+a numbered list with no commit hashes, PR / issue numbers, branch names, paths, env vars or
+flags in it, every summary point has a matching numbered section, and the numbering,
 order, and wording match what the user approved. If you added or dropped a point while
 writing, say so when you report back.
 
