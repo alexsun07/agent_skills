@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse `conductor --output json list reservation` output into structured intervals.
+"""Parse `conductor -o json list reservation` output into structured intervals.
 
 Reads the raw CLI JSON on stdin and emits a compact JSON object on stdout with
 busy intervals (merged) and computed free gaps, all converted to a target
@@ -9,12 +9,12 @@ by hand and should be identical on every run.
 
 The parser is deliberately defensive. Conductor's schema could drift, so instead
 of trusting field paths blindly it collects warnings for anything unexpected
-(missing items array, unparseable dates, absent fields) and still returns what it
+(missing reservations array, unparseable dates, absent fields) and still returns what it
 can. Warnings go to stderr AND into the JSON under "warnings" so a caller notices
 when the API shape changed rather than silently reporting wrong free time.
 
 Usage:
-    conductor --output json list reservation ... | \
+    conductor -o json list reservation --entity <id> --end-after <now> --all | \
         parse_reservations.py [--tz Asia/Shanghai] [--skip-gap-minutes 60] \
                               [--now <iso-utc>]
 
@@ -110,15 +110,23 @@ def main():
         _warn(warnings, f"could not parse --now {args.now!r}; using current time")
         now = datetime.now(timezone.utc)
 
-    # The CLI wraps results as {"ok": true, "items": [...], "count": N}. Tolerate
-    # a bare list too, in case a future version changes the envelope.
+    # CLI >= 4 wraps results as {"reservations": [...], "count": N, "has_more": bool};
+    # 3.x used {"ok": true, "items": [...]}. Accept both, and a bare list too, in
+    # case a future version changes the envelope again.
     if isinstance(data, dict):
         if data.get("ok") is False:
-            _warn(warnings, f"CLI reported ok=false: {data.get('error') or data}")
-        items = data.get("items")
+            _warn(warnings, f"CLI reported ok=false: "
+                            f"{data.get('message') or data.get('error') or data}")
+        items = data.get("reservations")
         if items is None:
-            _warn(warnings, "no 'items' key in CLI output; schema may have changed")
+            items = data.get("items")
+        if items is None:
+            _warn(warnings, "no 'reservations' or 'items' key in CLI output; "
+                            "schema may have changed")
             items = []
+        if data.get("has_more"):
+            _warn(warnings, "CLI output has more pages (has_more=true); "
+                            "re-run the query with --all or free time may be wrong")
     elif isinstance(data, list):
         items = data
     else:

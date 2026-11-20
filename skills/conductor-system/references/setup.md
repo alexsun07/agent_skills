@@ -8,13 +8,21 @@ Anything else maps to one of the cases below.
 
 ## A. `command not found`
 
-The CLI isn't installed. Install it (prefer the newest version; 3.2.0 is current):
+The CLI isn't installed. Install the latest version (the skill's commands target
+4.x; 3.x has an incompatible `list` syntax):
 
 ```bash
-pip install 'amd_conductor_cli==3.2.0' \
+python3 -m pip install --user --upgrade amd-conductor-cli \
   --extra-index-url https://mkmartifactory.amd.com/artifactory/api/pypi/hw-orc3pypi-prod-local/simple/ \
   --trusted-host mkmartifactory.amd.com
 ```
+
+The same command upgrades an existing install. Use the interpreter the CLI actually
+runs under, not whatever `pip3` is first on `PATH` (often a conda env): read it from
+the shebang with `head -1 "$(which conductor)"` — e.g. `#!/usr/bin/python3` means
+run `/usr/bin/python3 -m pip ...`. Upgrading with a different interpreter installs a
+second copy and leaves `conductor` on the old version. Confirm with
+`conductor --version`.
 
 ## B. Keyring / D-Bus traceback
 

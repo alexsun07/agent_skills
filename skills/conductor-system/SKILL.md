@@ -23,6 +23,14 @@ running — an entity ID, a timestamp, a title. Never send a command with a lite
 placeholder still in it; Conductor will try to parse `<now-utc>` as a real date and
 fail with a database error.
 
+After Step 0, run every command as `DISABLE_CLI_VERSION_CHECK=1 conductor -o json ...`.
+With `-o json`, stdout carries a single JSON record (errors are
+`{"ok": false, "code": ..., "message": ...}`) and progress goes to stderr.
+`DISABLE_CLI_VERSION_CHECK=1` skips the CLI's per-call version check (a network
+round-trip plus a large "Version is stale" panel); the version is checked once, in
+Step 0, instead. The commands below target amd-conductor-cli 4.x; 3.x used a
+different `list` syntax that no longer parses.
+
 ## Configuration
 
 Reservation policy and defaults live in `conductor-machines.yml` in this skill's
@@ -43,7 +51,10 @@ whether to add it, and use conservative chunks only after confirming policy.
 
 ## Step 0: Verify Setup
 
-Confirm the CLI works and you're authenticated before doing anything else:
+Confirm the CLI works and you're authenticated before doing anything else. This is
+the one command that runs **without** `DISABLE_CLI_VERSION_CHECK=1` and **without**
+`-o json`, so the CLI checks once whether it is up to date (`-o json` also skips the
+check):
 
 ```bash
 conductor whoami
@@ -51,6 +62,12 @@ conductor whoami
 
 If it prints `email`, `short_id`, and `teams`, you're good — go to Step 1. This is
 the common case; setup is one-time per machine.
+
+If a "Version is stale" panel appears (printed on stdout with the `whoami` output,
+so don't truncate the output with `head` here), tell the user the installed and latest versions and offer the upgrade
+command from `references/setup.md`. Don't upgrade without asking — a major version
+can change the CLI syntax this skill relies on. Then carry on with the current
+version unless the user wants to upgrade first.
 
 If it fails (command not found, a keyring/D-Bus traceback, a `401`, or a DNS error),
 read `references/setup.md` and apply the matching fix, then re-run `whoami`.
@@ -61,40 +78,42 @@ Prefer the `entity_id` already recorded in the YAML. Only query when the machine
 missing or you need to confirm it:
 
 ```bash
-conductor --output json list system -n 5 \
-  --filter 'system_datas.name=<system-name>'
+DISABLE_CLI_VERSION_CHECK=1 conductor -o json list system --system <system-name>
 ```
 
-Use the top-level `id` of the returned system item as the reservation `--entity`.
+To list every machine in a pool (e.g. "这个 pool 里有哪些机器"):
+
+```bash
+DISABLE_CLI_VERSION_CHECK=1 conductor -o json list system --pool <pool-name> --all
+```
+
+Results are under `systems`; each item's top-level `id` is the reservation
+`--entity`, and the machine name is `system_datas.name`. `--system` and `--pool`
+accept a name or an ID and may be repeated.
 
 ## Step 2: Query Reservations
 
-Filter on `dates.*` fields — that is the reliable query path. Fetch future
-reservations for the entity, sorted by start. Compute the current UTC time into a
-variable and let the shell substitute it — the `date_end` filter needs a real
-ISO-8601 timestamp, not a placeholder, or Conductor rejects the query with a
-database parse error:
+Fetch the entity's reservations that haven't ended yet. Compute the current UTC time
+into a variable and let the shell substitute it — `--end-after` needs a real
+ISO-8601 timestamp, not a placeholder:
 
 ```bash
 NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-conductor --output json list reservation -n 100 \
-  --filter 'dates.entity_id=<entity-id>' \
-  --filter "dates.date_end={\"comparator\":\"gt\",\"value\":\"$NOW\"}" \
-  --sort dates.date_start --sort-direction ascending
+DISABLE_CLI_VERSION_CHECK=1 conductor -o json list reservation --entity <entity-id> --end-after "$NOW" --all
 ```
 
-Note the `date_end` filter is in double quotes so `$NOW` expands; the other filter
-stays single-quoted. A literal `<now-utc>` (or any non-date string) fails with
-`There was an error processing your query` / a SQLAlchemy error — that means the
-timestamp wasn't substituted.
+Results are under `reservations`. Always pass `--all`: a single page holds at most
+`page_size` (50) records, and a truncated list would make busy time look free.
+There is no sort flag; the parser in Step 3 sorts by start itself.
 
-Filtering notes learned from the platform:
+Filtering notes:
 
-- Do **not** filter with `target_info.name` / `target_info.id`; they appear in
-  output but aren't valid reservation filter paths. `dates.target_info.name` can
-  work, but `dates.entity_id` is more reliable.
-- To find reservations for a specific person, filter `users.user_id=<conductor-user-id>`.
-  `users.email` is **not** a supported filter.
+- `--system <name>` works in place of `--entity` when you only have the name.
+- `--submitter <email-or-short_id>` matches the reservation **creator** only. To ask
+  "is this reservation mine?", look at its `users` array (the parser's `--me` does
+  this), since a colleague may have created it with you on it.
+- To list the user's own reservations across all machines, use
+  `DISABLE_CLI_VERSION_CHECK=1 conductor -o json my reservations --include-future --all`.
 
 ## Step 3: Compute Free Time
 
@@ -106,10 +125,7 @@ paths:
 
 ```bash
 NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-conductor --output json list reservation -n 100 \
-  --filter 'dates.entity_id=<entity-id>' \
-  --filter "dates.date_end={\"comparator\":\"gt\",\"value\":\"$NOW\"}" \
-  --sort dates.date_start --sort-direction ascending \
+DISABLE_CLI_VERSION_CHECK=1 conductor -o json list reservation --entity <entity-id> --end-after "$NOW" --all \
 | python3 scripts/parse_reservations.py --now "$NOW" \
     --tz '<timezone-from-yaml>' --skip-gap-minutes <skip-gaps-from-yaml> \
     --me "$AMD_EMAIL" \
@@ -123,8 +139,8 @@ conductor --output json list reservation -n 100 \
   reservation's `users` array (distinct from the creator) and flags the ones the
   user is on, which the report shows as a "我" column. This answers "which of these
   are mine?" and matters because someone else may create a reservation that includes
-  you. If the API schema drifts (missing `items`/`users`, unparseable dates), the
-  parser warns on stderr and in the JSON rather than silently reporting wrong data —
+  you. If the API schema drifts (missing `reservations`/`users`, unparseable
+  dates, `has_more` still true), the parser warns on stderr and in the JSON rather than silently reporting wrong data —
   surface those warnings to the user.
 - `render_report.py` turns that JSON into the report format below. Use it directly
   when the user just wants to see availability.
@@ -151,9 +167,12 @@ report plus the planned chunk(s) so they can confirm before anything is created.
 
 Reservations are shared and hard to undo, so guard each chunk:
 
-1. Re-query overlaps for that exact window (`dates.entity_id`). If anything
-   overlaps, skip that chunk and report it.
-2. Run `--dry-run`. Treat it as a syntax/eligibility check, not a guarantee.
+1. Re-query overlaps for that exact window: `list reservation --entity <entity-id>
+   --end-after <chunk-start> --start-before <chunk-end> --all`. If anything comes
+   back, skip that chunk and report it.
+2. Run `--dry-run`. Treat it as a syntax/eligibility check, not a guarantee. Its
+   JSON echoes the resolved payload — check that `date_start` / `date_end`,
+   `team_id`, and `user_ids` are what you intended before the real create.
 3. If dry-run passes, run the real create **at the largest-first size computed in
    Step 3**.
 4. Only if the real create fails on a duration/future-booking limit, retry the same
@@ -161,10 +180,13 @@ Reservations are shared and hard to undo, so guard each chunk:
    at the first that succeeds. Never begin with a fallback size.
 5. Verify by querying reservations again — partial success is possible.
 
-Both create commands share the same flags; add or remove `--dry-run`:
+Both create commands share the same flags; add or remove `--dry-run`. Always prefix
+`TZ=UTC` — without it the CLI rejects near-term starts on a non-UTC machine (see
+Platform Limits and Gotchas). Keep `--start-date` / `--end-date` with an explicit
+offset (e.g. `+08:00`) so `TZ=UTC` doesn't change their meaning:
 
 ```bash
-conductor reservation --dry-run create \
+TZ=UTC DISABLE_CLI_VERSION_CHECK=1 conductor -o json reservation --dry-run create \
   --title '<title>' --project '<project>' --milestone '<milestone>' \
   --allocation-team '<team>' --entity '<entity-id>' --user "$AMD_EMAIL" \
   --start-date '<start-local-iso8601>' --end-date '<end-local-iso8601>' \
@@ -201,9 +223,45 @@ chunks succeeded (`stop_on_first_create_failure` behavior).
   — it just makes the chunk end earlier. Always cap `date_end` at the milestone when
   computing the largest-first window (Step 3). If the user needs time past the
   milestone, ask them to bump the `milestone` in the YAML.
+- **Run every reservation write (`create`, `edit` e.g. to extend) as `TZ=UTC conductor ...`.**
+  The CLI's client-side validator (`ats_models` `CreateReservation` /
+  `UpdateReservation`) computes `date_start - pytz.utc.localize(datetime.now())`: it
+  takes the machine's *local* wall clock and labels it UTC. On a UTC+8 box "now" is
+  therefore 8h in the future, so any start earlier than ~now+2h is rejected with
+  `date_start (...) is more than 6 hours in the past.` — even though the start is in
+  the future. Both `--dry-run` and the real create fail, before anything is sent.
+  In `-o json` mode this is misreported as `"code": "connection_error"` — it is not
+  a network problem. `TZ=UTC` makes `datetime.now()` real UTC; start/end are
+  unaffected as long as they carry an explicit offset. Observed on
+  amd-conductor-cli 3.2.0 and still present in 4.3.0 (amd_ats_models 8.3.6,
+  2026-11); re-check before dropping the prefix after an upgrade. Read-only `list`
+  queries are not affected.
+- **Branch on the exit code, then read the JSON `code` / `message`.** Exit codes are
+  a stable CLI contract; error text is not. In `-o json` mode a failure prints
+  `{"ok": false, "code": ..., "message": ..., "exit_code": N}` on stdout:
+
+  | Exit | Meaning | What to do |
+  |---|---|---|
+  | 0 | success | continue (but see the empty-result caveat below) |
+  | 1 | user error: bad argument, unknown team/user, server-side validation (`validation_error`) | fix the command from `message`; don't retry blindly |
+  | 2 | auth (`401`/`403`) | `references/setup.md` case C |
+  | 3 | not found | re-check the entity / reservation ID |
+  | 4 | conflict | the window is taken; re-query reservations and re-plan |
+  | 5 | backend unavailable / network | usually VPN/DNS (`references/setup.md` case D) — **but** if `message` contains `more than 6 hours in the past`, it is the `TZ=UTC` bug above, not the network |
+  | 6 | timeout | retry once; if it persists, report |
+  | 7 | precondition failed | report `message` to the user |
+  | 10 | unexpected | report `message` to the user |
+
+  Duration / future-booking limit rejections on a real create are what trigger the
+  `fallback_chunk_hours` retry; identify them by their `message` text.
+- **An empty reservation list does not prove the machine exists.** `list reservation`
+  with a well-formed but wrong entity ID, or a misspelled `--system` name, returns
+  `{"reservations": [], ...}` with exit 0 — indistinguishable from "fully free". A
+  malformed (non-UUID) `--entity` is worse: the filter is silently dropped and you get
+  everyone's reservations. Only trust a reservation query whose entity was confirmed
+  via the YAML or `list system` (Step 1); if results come back, their
+  `target_info.id` should equal the entity you asked for.
 - Always verify after create — never assume success.
-- DNS errors mentioning `conductor.amd.com` mean VPN/connectivity is down; stop and
-  ask the user to fix it.
 
 ## Response Format
 
