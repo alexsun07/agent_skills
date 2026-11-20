@@ -133,8 +133,10 @@ In step 2 (after the user confirms the points), write the report as a Markdown f
 Where to put it:
 
 - If the directory `~/projects/weekly_report` exists (check with
-  `test -d ~/projects/weekly_report`), write the file **there**. That is where all reports
-  are collected.
+  `test -d ~/projects/weekly_report`), write the file into its **year subdirectory**
+  `~/projects/weekly_report/{YYYY}/`, where `{YYYY}` is the year of the report date
+  (create it with `mkdir -p` if missing). That is where all reports are collected, one
+  folder per year; never write reports directly into `~/projects/weekly_report/`.
 - Otherwise, write it to the **current working directory** (the project directory).
 
 Tell the user the full path of the file you wrote.
