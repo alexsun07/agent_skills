@@ -124,12 +124,20 @@ what the commits and code actually show.
 
 ## File output
 
-In step 2 (after the user confirms the points), write the report to the **current working
-directory** as a Markdown file named:
+In step 2 (after the user confirms the points), write the report as a Markdown file named:
 
 ```
 {YYYYMMDD}-{username}.md
 ```
+
+Where to put it:
+
+- If the directory `~/projects/weekly_report` exists (check with
+  `test -d ~/projects/weekly_report`), write the file **there**. That is where all reports
+  are collected.
+- Otherwise, write it to the **current working directory** (the project directory).
+
+Tell the user the full path of the file you wrote.
 
 - `{username}` — the Linux login name. Get it with `whoami` (do not guess).
 - `{YYYYMMDD}` — the report date. Default to **today in UTC+8** (get it with
