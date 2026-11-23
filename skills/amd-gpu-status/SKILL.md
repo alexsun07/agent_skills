@@ -26,16 +26,20 @@ If you're already on the target, drop the `ssh` wrapper.
 ## Step 1 — Which GPUs are busy, and their PIDs
 
 ```
-ssh <host> 'rocm-smi --showpids'
+ssh <host> 'if command -v rocm-smi >/dev/null; then rocm-smi --showpids; else amd-smi process -G; fi'
 ```
 
-This lists the compute processes and the GPU(s) each occupies. A GPU with no PID is
-free; a GPU with one or more PIDs is busy. Collect the distinct PIDs.
+Newer ROCm installs (e.g. the MI455X nodes on ROCm 10.x) ship only `amd-smi`, with
+no `rocm-smi`, hence the fallback. Both list the compute processes and the GPU(s)
+each occupies. A GPU with no PID is free (`amd-smi` prints `No running processes
+detected` under it); a GPU with one or more PIDs is busy. Collect the distinct PIDs.
+`amd-smi` may print the process `NAME` as `N/A` without root — ignore it, Step 2
+resolves the PID.
 
-If you also want utilization / VRAM at a glance, `rocm-smi` (no args) prints the
-per-GPU dashboard, but `--showpids` alone answers "busy or free" — a running PID
-means occupied even if utilization reads 0% between steps, so trust the PID over a
-momentary util number.
+If you also want utilization / VRAM at a glance, `rocm-smi` (no args) or
+`amd-smi monitor` prints the per-GPU dashboard, but the PID list alone answers "busy
+or free" — a running PID means occupied even if utilization reads 0% between steps,
+so trust the PID over a momentary util number.
 
 ## Step 2 — Blame the PIDs on busy GPUs
 
