@@ -1,7 +1,7 @@
 ---
 name: weekly-report
 description: >
-  Write the user's personal weekly work report in English from the current session
+  Write the user's personal weekly work report (English, followed by a Chinese version in the same file) from the current session
   and project state. Use this skill whenever the user asks you to write, generate,
   draft, or update a weekly report / weekly summary / 周报 / weekly update — e.g.
   "帮我写个周报", "write my weekly report", "总结一下这周做的事", "generate this week's
@@ -145,7 +145,17 @@ Tell the user the full path of the file you wrote.
 - `{YYYYMMDD}` — the report date. Default to **today in UTC+8** (get it with
   `TZ='Asia/Shanghai' date +%Y%m%d`). If the user names a specific date, use that instead.
 
-Write the report in **English**.
+Write the report in **two languages in the same file: English first, then a Chinese
+version appended after it**, separated by a `---` line. The Chinese version is a full
+translation of the English one, not a shorter recap: the same title (`# 周报 — {username} —
+{YYYY-MM-DD}`), the same numbered summary, the same sections in the same order and
+numbering, the same tables and numbers. Keep identifiers exactly as they are in the
+English version (commit hashes, image tags, file paths, env vars, metric names such as
+tok/s/chip). The user reads both and pastes whichever the audience needs, so neither
+version may say something the other does not.
+
+The step-1 key-point list is shown in whatever language the user is talking to you in;
+both versions of the summary must match what they approved.
 
 ### One paragraph, one line — no hard wrapping
 
@@ -287,6 +297,8 @@ a numbered list with no commit hashes, PR / issue numbers, branch names, paths, 
 flags in it, every summary point has a matching numbered section, and the numbering,
 order, and wording match what the user approved. If you added or dropped a point while
 writing, say so when you report back.
+
+Check that the Chinese version follows the English one in the same file and matches it point for point: same summary items and numbering, same sections, same numbers and identifiers.
 
 Finally, check the source formatting: no paragraph, bullet, or numbered item is broken
 across multiple lines. This is easy to get wrong out of habit, and it's invisible in the
