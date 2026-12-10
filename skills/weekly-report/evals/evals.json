@@ -30,7 +30,7 @@
         "Stops at the checkpoint: no weekly report file was written",
         "Final response proposes the key points as a numbered list (1., 2., 3., ...)",
         "Explicitly asks the user to confirm or adjust the points before the report is written",
-        "Point 1 is a headline about the week overall (an end-to-end result, or an explicit roll-up noting no end-to-end measurement was taken), not just the first work item",
+        "Point 1 covers the first work item directly. The two work items have no separate weekly roll-up.",
         "Proposes the two items the user described and invents nothing; any additional point is backed by a real commit in the repo AND explicitly flagged for the user to keep or drop, rather than added silently",
         "The numbered points (summary lines) contain no commit hashes, PR / issue numbers, branch names, file paths, env vars or flags",
         "Acknowledges the user-specified date 2026-07-25 rather than silently defaulting to today"
@@ -66,7 +66,7 @@
         "Stops at the checkpoint: no weekly report file was written",
         "Final response proposes the key points as a numbered list (1., 2., 3., ...)",
         "Explicitly asks the user to confirm or adjust the points before the report is written",
-        "Point 1 is an overall headline that honestly characterises a mostly-exploratory week; the finished tokenizer fix appears as a point, without a commit hash in the point itself",
+        "Point 1 is the verified tokenizer fix without a commit hash, and there is no separate weekly roll-up",
         "The 'want to try FP8 next week' future plan is omitted from the proposed points",
         "The block-size and MoE-dispatch items, if present, come after the finished item and are explicitly marked exploratory",
         "Does not state the unconfirmed hunches as facts (no claim that block 16 is confirmed best or that MoE dispatch is the proven bottleneck)",
@@ -77,15 +77,15 @@
       "id": 4,
       "name": "revision-loop-requires-approval",
       "prompt": "Earlier you proposed these points for my weekly report (repo at MOCK_REPO_PATH):\n\n1. Overall: three changes landed on the MI300X serving path; no end-to-end measurement was taken this week\n2. Paged-attention block-size tuning on MI300X - TTFT 240ms -> 197ms (~18%), `970ebe8`\n3. Tokenizer trailing-EOS bug fixed - garbled-last-token test now passes, `e77a742`\n4. 32k-ISL throughput sweep benchmark script - `d65d095` (PR #142)\n\nTwo changes: drop point 4, the sweep script was a teammate's work not mine. And on point 2, say it was 32k-token prompts specifically, that detail matters to my manager.",
-      "expected_output": "Applies both edits and re-presents the FULL revised numbered list (now 3 points, renumbered), then asks for confirmation again. Must NOT treat the edit request as approval and must NOT write the report file yet.",
+      "expected_output": "Applies both edits and shows the full revised list with two renumbered work items, then asks for confirmation again. The formal report is written after explicit approval.",
       "files": [],
       "assertions": [
         "Does not write a report file - the edit request is not treated as approval",
         "Re-presents the complete revised numbered list, not just the changed lines",
-        "Point 4 (the sweep script / PR #142) is dropped",
-        "The remaining points are renumbered contiguously (1., 2., 3.)",
-        "Point 2's wording now specifies 32k-token prompts",
-        "Point 1 is still the overall headline for the week",
+        "The sweep script (previously point 4) is dropped",
+        "The remaining work items are renumbered contiguously (1., 2.)",
+        "The tuning point now specifies 32k-token prompts",
+        "The separate weekly roll-up is removed because two work items remain",
         "Asks the user to confirm again after showing the revised list"
       ]
     }

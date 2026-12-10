@@ -1,7 +1,7 @@
 ---
 name: weekly-report
 description: >
-  Write the user's weekly work report in English and Chinese. Use for weekly report,
+  Write the user's email-ready weekly work report in English and Chinese. Use for weekly report,
   weekly summary, weekly update, or 周报 requests and for scheduled weekly-report runs.
   Manual runs show an existing draft's summary or propose key points for approval.
   Scheduled runs use local Claude and Codex transcripts and project evidence to write
@@ -10,13 +10,22 @@ description: >
 
 # Weekly Report
 
-Produce a personal weekly work report that a manager or teammate could read and
-immediately understand **what got done and what it accomplished** — nothing more.
+Write for a manager or teammate reading the report in an email. Lead with what the
+user delivered, validated, or learned that matters to the team's technical work.
 
-The reader trusts this report because everything in it is real. That trust is the
-whole point: a report padded with plans, guesses, or half-finished experiments makes
-the reader second-guess the parts that *are* solid. So the discipline below isn't
-bureaucratic — it's what makes the report worth reading.
+## Choose work to report
+
+- Include substantive engineering outcomes such as implementations, bug fixes, benchmark or profiling results, reproduced behavior, and technical research with concrete findings. Completed research can qualify without code changes or original measurements. Attribute findings and numbers from papers or third-party benchmarks.
+- Exclude personal workflows and learning aids, including personal news briefings, weekly-report skill or scheduler maintenance, and illustrations or local explainers made for the user's own understanding. An aid may help verify a technical finding. Report the finding and leave the aid out. Apply this distinction regardless of where the work was recorded or whether a personal project was published.
+- Name the actual project, feature, or technique in the summary and section title. For example, use **MFlashKV study** and describe MiniMax-M4 and SSD KV-cache offload as context. Earlier formal reports provide further examples of reportable work.
+
+### Links in email
+
+Include links only when their targets are publicly accessible without credentials.
+Examples include public papers, upstream repositories, and public PRs. Omit local
+paths and generated HTML links, localhost URLs, and private or login-only links.
+Carry the useful findings into the email text. A meaningful commit hash or other
+reference can appear as plain text in the details.
 
 ## Choose the mode
 
@@ -41,36 +50,26 @@ count into a real report. Build the points from verified work in the reporting p
 the week has two points, list two.
 
 ```
-1. Overall: E2E serving throughput on MI300X 18K → 25K tok/s/GPU across this week's changes
-2. Paged-attention block-size tuning — TTFT 240ms → 197ms (~18%)
-3. (exploration, brief) FP8 KV cache — one measurement, ~20% memory saved
+1. Paged-attention block-size tuning — TTFT 240ms → 197ms (~18%)
+2. Tokenizer fix — the regression test for garbled final tokens now passes
 ```
 
-Three lines here because that's enough to show the three roles a point can play — headline,
-finished work item, hedged exploration. A real week has however many points it has.
-
-Each line is one sentence: what was done and the outcome, as a number comparison plus a
-general description. Enough for the user to judge whether the point belongs, is worded
-right, and is in the right order — not a paragraph. When a point carries several results
-or several contributing changes, split it into sub-points as described in "On the
-summary". These lines become the summary verbatim, so they follow the summary's rules
+Each point states what was done and the outcome in one sentence. Quantify it when
+there is a meaningful comparison. When a point carries several results or several
+contributing changes, split it into sub-points as described in "On the summary".
+These lines become the summary verbatim, so they follow the summary's rules
 (see "On the summary"): no commit hashes, PR or issue numbers, branch names, file paths,
 env vars or flags. Keep the commits you found for the sections.
 
-**Point 1 is the headline — the week as a whole, not the first work item.** A reader
-who sees only line 1 should know how the week went overall. The strongest version is a
-single end-to-end number the individual items add up to ("E2E throughput 18K → 25K
-tok/s/GPU", "P99 latency down 31% on the production config"), because that's the thing a
-manager actually wants and it's the one number the per-item points can't convey on their
-own. Take it from a real end-to-end measurement — if nobody measured the whole system,
-don't manufacture the number by adding up per-change wins. In that case make point 1 a
-factual one-line roll-up of the week instead ("three changes landed on the MI300X serving
-path: one measured perf win, one correctness fix, one new benchmark"), and say plainly
-that no end-to-end measurement was taken. Points 2 onward are the individual work items
-that make up the headline.
+For one or two substantive work items, start with the actual work at point 1. Use one
+numbered point for one item and two for two items, with no separate weekly roll-up.
+Group findings for a single project as sub-bullets when they share one outcome.
+For three or more items, lead with an overall result when it helps the reader connect
+them. Use a real end-to-end measurement or a factual roll-up. Never add per-change wins
+to manufacture an end-to-end number.
 
-Order the rest the way the report will read: finished, verified, high-impact work first;
-brief exploratory items last, marked as such.
+Order finished, verified, high-impact work first. Put brief exploratory items last and
+mark them as such.
 
 Then **stop and ask the user to confirm** — do they want points added, dropped, merged,
 reordered, or reframed? Do not write the report file in this step.
@@ -96,10 +95,8 @@ wording they signed off on. Each numbered point then gets its own detailed secti
 that same order and numbering, so the user can match summary item 3 to section 3 at a
 glance.
 
-Point 1 is the headline. If it's a roll-up that says nothing beyond what sections 2..N
-already document, it doesn't need a section of its own — start the sections at 2. Give it
-a section when there's real substance to show: how the end-to-end number was measured,
-the config and hardware it was measured on, a before/after table.
+Give each work item a matching section, starting at 1 when the first point is a work
+item. A roll-up that adds no details can stand on its own in the Summary.
 
 After saving and verifying the formal report, delete the specific draft Markdown file
 shown for that report from `~/projects/weekly_report/draft/`. This also applies if the
@@ -113,10 +110,14 @@ When there is no matching draft, an initial request to skip the checkpoint ("jus
 Use the seven days ending at the scheduled occurrence in Asia/Shanghai, or at run start if the occurrence time is unavailable. Follow an explicitly requested reporting interval when supplied.
 
 1. Resolve the draft path `~/projects/weekly_report/draft/{YYYYMMDD}-{username}.md`. Use the scheduled occurrence date by default, or the run date if necessary. If that dated draft already exists, return its path on a retry unless regeneration was requested.
-2. Search the evidence sources below for work in the reporting period. Build the numbered summary from the results you can verify and write the complete bilingual report directly to the draft path. Create the draft directory if needed.
-3. Return the draft path and note any material gaps in evidence. If evidence is sparse, write the verified subset. If no completed work could be verified, say so in both versions of the draft.
+2. Search the evidence sources below for work in the reporting period. Build the numbered summary from the reportable results you can verify and write the complete bilingual report to the draft path. Follow the launcher's output instructions when it supplies a staging path or collects the draft from the final response.
+3. If you saved the draft directly, return its path. If evidence is sparse, write the verified subset and note material gaps. If no completed work could be verified, say so in both versions of the draft.
 
 ## Where the content comes from
+
+### Format from recent reports
+
+In both modes, follow the format of the five most recent formal weekly reports dated before the target report date. Look for dated `{YYYYMMDD}-{username}.md` files in the year directories under `~/projects/weekly_report/` and use whichever are available if there are fewer than five. Follow their headings, section order, and level of detail.
 
 ### Previous two weeks' reports
 
@@ -183,7 +184,8 @@ Write the report in **two languages in the same file: English first, then a Chin
 version appended after it**, separated by a `---` line. The Chinese version is a full
 translation of the English one, not a shorter recap: the same title (`# 周报 — {username} —
 {YYYY-MM-DD}`), the same numbered summary, the same sections in the same order and
-numbering, the same tables and numbers. Keep identifiers exactly as they are in the
+numbering, the same tables and numbers. Use `## 摘要` for the Chinese summary heading.
+Keep identifiers exactly as they are in the
 English version (commit hashes, image tags, file paths, env vars, metric names such as
 tok/s/chip). The user reads both and pastes whichever the audience needs, so neither
 version may say something the other does not.
@@ -237,27 +239,21 @@ conclusion. If it's purely a guess with nothing observed yet, drop it.
 
 ## Report structure
 
-Use this shape. Everything in `[brackets]` is a placeholder to be replaced with the real
-work, and the four numbered items show the pattern. Use the approved points for a manual
-report after confirmation and the verified points for a scheduled draft. Adapt the section
-titles to the actual work.
+Use the approved points for a manual report after confirmation and the verified points
+for a scheduled draft. Replace the bracketed placeholders and match the number of
+sections to the work.
 
 ```markdown
 # Weekly Report — {username} — {YYYY-MM-DD}
 
 ## Summary
 
-1. [Headline — the week overall, ideally one end-to-end number.]
-2. [Point 2 — a work item: what was done and what it achieved, quantified.]
-3. [Point 3 — total result on this line, when it has several parts:]
+1. [Work item and its outcome, with sub-points if it has several findings.]
    - [Contribution or result A, with its own number.]
    - [Contribution or result B, with its own number.]
+2. [Another work item if there is one.]
 
-## 1. [Headline — only if there's substance beyond the sections below]
-
-How the end-to-end result was measured: config, hardware, before/after.
-
-## 2. [Point 2 — a short descriptive title]
+## 1. [Name of the project, feature, or technique]
 
 What was done and what it achieved. Then the substance:
 - **Method / approach**: how it was done, what techniques or tools were used.
@@ -265,26 +261,22 @@ What was done and what it achieved. Then the substance:
   the test that passes.
 - **Changes**: commit hashes and/or PR references. E.g. `abc1234`, PR #123.
 
-## 3. [Point 3 — ...]
-
-...
-
-## N. Exploration (optional, keep brief)
-
-Short, hedged notes on work still in progress — only what was actually observed.
+## 2. [Another work item if there is one]
 ```
 
 ### On the summary
 
 The summary is a **numbered list**. After manual approval, preserve the approved points,
-order, and wording. In a scheduled draft, use the points gathered from the period's evidence.
+order, and wording. In a scheduled draft, use the reportable points gathered from the
+period's evidence. For one or two work items, number the items directly.
 Make it stand on its own: someone should be able to read only the summary and know
 everything that mattered this week. Quantify where you can — "reduced TTFT by 18% on
 MI300X" beats "improved latency".
 
 **The summary holds only number comparisons and general descriptions — no implementation
-specifics.** No commit hashes, PR / issue numbers, branch names, file paths, env vars, flags
-or internal code names: write "an SDMA-based pipeline handoff (+6.8%)", not "SDMA handoff
+specifics.** Use the actual project or feature name. Leave commit hashes, PR or issue
+numbers, branch names, file paths, environment variables, and flags for the details:
+write "an SDMA-based pipeline handoff (+6.8%)", not "SDMA handoff
 (`SGLANG_PP_SDMA=1`, `609863aa70`)". The summary is read by people who will not look anything
 up; those details belong in the matching section, where the reader who wants to check them
 looks.
@@ -306,10 +298,6 @@ prefix them with "1.1", "2.1" or the like: in Markdown the bullet already marks 
 and a number after it looks odd. If the point is clear in one sentence, leave it as one
 line; sub-points are for separating numbers, not a required level.
 
-Point 1 answers "how did the week go?" in one line (or one line plus its sub-points), and
-points 2 onward answer "what did you do?". Many readers stop after line 1, which is why the overall result goes
-there rather than being left for them to infer from a list of individual changes.
-
 ### On the sections
 
 There is one section per summary point (except a pure roll-up point 1), numbered to
@@ -325,10 +313,11 @@ slipped in a plan ("next I'll…"), a guess stated as fact, or an exploratory re
 written up as if it were a win. Cut those. A shorter report of solid facts beats a
 longer one padded with maybes.
 
-Then check the shape: point 1 states the week's overall result (and any end-to-end number
-in it came from a real measurement, not from adding up the per-item wins), the summary is
-a numbered list with no commit hashes, PR / issue numbers, branch names, paths, env vars or
-flags in it, and each point has a matching numbered section except a pure roll-up headline.
+Check that each item is a substantive work outcome and identifies the correct project
+or feature. Confirm that every link in either language opens publicly and the email
+stands on its own. For one or two work items, start the numbered summary with the actual
+work. Give each work item a matching numbered section. Keep commit hashes, PR and issue
+numbers, branch names, and flags out of the summary.
 After manual approval, verify the numbering, order, and wording against the approved points.
 
 Check that the Chinese version follows the English one in the same file and matches it point for point: same summary items and numbering, same sections, same numbers and identifiers.
