@@ -1,13 +1,14 @@
 ---
 name: aiter-ck-gemm-tune
 description: >
-  Tune AITER's CK GEMM and fused MoE kernels for specific model shapes on AMD GPUs.
-  Covers shape discovery from inference logs, baseline benchmarking, kernel tuning,
-  and before/after performance comparison. Includes the FlyDSL MoE candidate family
-  used for MXFP8 shapes.
+  Deprecated. Historical reference for tuning AITER's CK GEMM and fused MoE kernels
+  on AMD GPUs, including the FlyDSL MoE candidates for MXFP8 shapes. The workflow
+  may be outdated.
 ---
 
 # AITER CK GEMM & MoE Tune
+
+> **Deprecated.** This workflow is retained for historical reference. Its commands and scripts may be incompatible with current AITER or ROCm versions.
 
 A skill for tuning AITER's Composable Kernel (CK) GEMM and fused MoE kernels to achieve better performance for specific model shapes. The tuning workflow is a multi-step process: discover the environment, capture shapes, run baseline benchmarks, tune kernels, and compare results. The workflow supports both regular GEMM variants (a8w8, bf16, etc.) and the `moe_2stages` variant for fused MoE kernels used in Mixture-of-Experts models.
 

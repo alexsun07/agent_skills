@@ -1,12 +1,14 @@
 ---
 name: sglang-amd-bench
 description: >
-  Benchmark sglang serving performance on AMD Instinct GPUs (MI355X, MI300X, MI308X)
-  with various parallel configurations (TP, DP, EP). Covers throughput/latency sweeps
-  (ISL, OSL, concurrency), TTFT/TPOT measurement, and config comparison. Mix mode only.
+  Deprecated. Historical reference for mix-mode SGLang serving benchmarks on AMD
+  Instinct GPUs (MI355X, MI300X, MI308X), including throughput and latency sweeps
+  across TP, DP, and EP configurations. The workflow may be outdated.
 ---
 
 # SGLang AMD Benchmark
+
+> **Deprecated.** This workflow is retained for historical reference. Its commands and scripts may be incompatible with current SGLang or ROCm versions.
 
 Benchmark sglang LLM serving on AMD Instinct GPUs across parallel configurations (TP/DP/EP) and workload shapes (ISL/OSL/Concurrency). This skill runs in **mix mode** (non-disaggregated) — prefill and decode happen on the same GPUs. It produces a performance baseline and suggests config-level optimizations.
 
