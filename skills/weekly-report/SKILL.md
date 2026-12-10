@@ -33,7 +33,7 @@ Use scheduled mode when the invocation comes from a scheduler or the task prompt
 
 ## Manual mode
 
-Before proposing points, check `~/projects/weekly_report/draft/` for dated `{YYYYMMDD}-{username}.md` drafts for the report week's Monday through Sunday in Asia/Shanghai. Use the requested report date to determine the week, or today's date if none was given. Prefer the draft matching the report date, then the latest one in that week.
+Before proposing points, check `~/projects/weekly_report/draft/` for `draft-{YYYYMMDD}-{username}.md` files for the report week's Monday through Sunday in Asia/Shanghai. Use the requested report date to determine the week, or today's date if none was given. Prefer the draft matching the report date, then the latest one in that week. Recognize older drafts without the prefix, but prefer the prefixed file if both exist for the same date.
 
 If a draft exists, tell the user its path and present its numbered Summary in the language of the conversation. Ask whether they want to use those points, revise them, start over, or leave the draft as is. If they choose revisions or a fresh list, show it and follow the confirmation loop. Write the formal report only when they explicitly approve doing so.
 
@@ -109,7 +109,7 @@ When there is no matching draft, an initial request to skip the checkpoint ("jus
 
 Use the seven days ending at the scheduled occurrence in Asia/Shanghai, or at run start if the occurrence time is unavailable. Follow an explicitly requested reporting interval when supplied.
 
-1. Resolve the draft path `~/projects/weekly_report/draft/{YYYYMMDD}-{username}.md`. Use the scheduled occurrence date by default, or the run date if necessary. If that dated draft already exists, return its path on a retry unless regeneration was requested.
+1. Resolve the draft path `~/projects/weekly_report/draft/draft-{YYYYMMDD}-{username}.md`. Use the scheduled occurrence date by default, or the run date if necessary. If a same-date draft exists only under the older name without the prefix, rename it to the prefixed path. Return the existing prefixed path on a retry unless regeneration was requested.
 2. Search the evidence sources below for work in the reporting period. Build the numbered summary from the reportable results you can verify and write the complete bilingual report to the draft path. Follow the launcher's output instructions when it supplies a staging path or collects the draft from the final response.
 3. If you saved the draft directly, return its path. If evidence is sparse, write the verified subset and note material gaps. If no completed work could be verified, say so in both versions of the draft.
 
@@ -158,13 +158,9 @@ For a scheduled run, search these sources in the reporting interval:
 
 ## File output
 
-Both modes use a Markdown file named:
-
-```
-{YYYYMMDD}-{username}.md
-```
-
-The scheduled output goes in `~/projects/weekly_report/draft/`. For the formal report in manual mode:
+Scheduled drafts use `draft-{YYYYMMDD}-{username}.md` in
+`~/projects/weekly_report/draft/`. In manual mode, save the formal report as
+`{YYYYMMDD}-{username}.md` in the appropriate directory.
 
 - If the directory `~/projects/weekly_report` exists (check with
   `test -d ~/projects/weekly_report`), write the file into its **year subdirectory**
