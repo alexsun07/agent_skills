@@ -1,18 +1,11 @@
 ---
 name: weekly-report
 description: >
-  Write the user's personal weekly work report (English, followed by a Chinese version in the same file) from the current session
-  and project state. Use this skill whenever the user asks you to write, generate,
-  draft, or update a weekly report / weekly summary / 周报 / weekly update — e.g.
-  "帮我写个周报", "write my weekly report", "总结一下这周做的事", "generate this week's
-  update", "把这个 session 的工作整理成周报" — even if they don't name a date or a
-  file. The report is grounded in facts: things actually completed and verified this
-  week, drawn from the conversation context, git history, code, and profiling/benchmark
-  data. It works in two steps: first propose a numbered list of the key points and revise
-  it until the user approves, then write the full report — a numbered summary led by the
-  week's overall result, then a detailed section per point with methods, techniques, and
-  the concrete git commits / PRs. It stays disciplined: no future plans, no agent
-  speculation, and only brief, hedged coverage of still-exploratory work.
+  Write the user's weekly work report in English and Chinese. Use for weekly report,
+  weekly summary, weekly update, or 周报 requests and for scheduled weekly-report runs.
+  Manual runs show an existing draft's summary or propose key points for approval.
+  Scheduled runs use local Claude and Codex transcripts and project evidence to write
+  a complete draft without waiting for approval. Report verified work and observed results.
 ---
 
 # Weekly Report
@@ -25,9 +18,17 @@ whole point: a report padded with plans, guesses, or half-finished experiments m
 the reader second-guess the parts that *are* solid. So the discipline below isn't
 bureaucratic — it's what makes the report worth reading.
 
-## The two-step workflow
+## Choose the mode
 
-Never jump straight to the full report. Work in two steps, with a checkpoint in between.
+Use scheduled mode when the invocation comes from a scheduler or the task prompt explicitly selects scheduled mode. For example, the saved task prompt can say `Run $weekly-report in scheduled mode for this occurrence.` Default to manual mode for an ordinary request.
+
+## Manual mode
+
+Before proposing points, check `~/projects/weekly_report/draft/` for dated `{YYYYMMDD}-{username}.md` drafts for the report week's Monday through Sunday in Asia/Shanghai. Use the requested report date to determine the week, or today's date if none was given. Prefer the draft matching the report date, then the latest one in that week.
+
+If a draft exists, tell the user its path and present its numbered Summary in the language of the conversation. Ask whether they want to use those points, revise them, start over, or leave the draft as is. If they choose revisions or a fresh list, show it and follow the confirmation loop. Write the formal report only when they explicitly approve doing so.
+
+When there is no matching draft, follow the original two-step workflow.
 
 ### Step 1 — propose the key points, then stop
 
@@ -36,8 +37,8 @@ show the user a **numbered list of the key points** the report will cover.
 
 The block below is **only an illustration of the format** — invented content, made-up
 hashes, an arbitrary number of items. Never copy its wording, its topics, or its item
-count into a real report. Your points come entirely from this session's actual work; if
-the week has two real points, list two.
+count into a real report. Build the points from verified work in the reporting period. If
+the week has two points, list two.
 
 ```
 1. Overall: E2E serving throughput on MI300X 18K → 25K tok/s/GPU across this week's changes
@@ -100,13 +101,33 @@ already document, it doesn't need a section of its own — start the sections at
 a section when there's real substance to show: how the end-to-end number was measured,
 the config and hardware it was measured on, a before/after table.
 
-If the user's first message clearly asks to skip the checkpoint ("just write it", "don't
-ask me, generate the report"), honor that and go straight to step 2.
+After saving and verifying the formal report, delete the specific draft Markdown file
+shown for that report from `~/projects/weekly_report/draft/`. This also applies if the
+user chose to start over. Keep the draft if the formal report cannot be saved or verified.
+
+When there is no matching draft, an initial request to skip the checkpoint ("just write it",
+"don't ask me, generate the report") can go straight to step 2.
+
+## Scheduled mode
+
+Use the seven days ending at the scheduled occurrence in Asia/Shanghai, or at run start if the occurrence time is unavailable. Follow an explicitly requested reporting interval when supplied.
+
+1. Resolve the draft path `~/projects/weekly_report/draft/{YYYYMMDD}-{username}.md`. Use the scheduled occurrence date by default, or the run date if necessary. If that dated draft already exists, return its path on a retry unless regeneration was requested.
+2. Search the evidence sources below for work in the reporting period. Build the numbered summary from the results you can verify and write the complete bilingual report directly to the draft path. Create the draft directory if needed.
+3. Return the draft path and note any material gaps in evidence. If evidence is sparse, write the verified subset. If no completed work could be verified, say so in both versions of the draft.
 
 ## Where the content comes from
 
-You are almost always invoked inside a session that has already been running for a
-while. The material for the report is right there in the conversation and the repo:
+### Previous two weeks' reports
+
+In both modes, consult the formal reports from the two calendar weeks before the target report week when choosing the summary points. Use Monday through Sunday in Asia/Shanghai and look for dated `{YYYYMMDD}-{username}.md` files under `~/projects/weekly_report/{YYYY}/`, including the previous year's folder when the date range crosses January 1. Continue with whichever reports are available. When resuming a draft manually, present its summary first and use these reports when reviewing or revising the points.
+
+- Omit milestones and results already reported. For ongoing work, describe verified progress in the current reporting period, such as a new milestone, measured result, or concrete observation.
+- When a current result depends on earlier work, use the relevant prior result as brief background or a baseline in the detailed section. Support the new result with evidence from the current reporting period.
+
+### Evidence for the current period
+
+In manual mode, start with the current conversation and project. Cross-check the conversation against commits, code, tests, and benchmark artifacts when available.
 
 - **Session context** — what you and the user actually did and confirmed this session.
   This is usually the richest source; mine it first.
@@ -122,15 +143,21 @@ while. The material for the report is right there in the conversation and the re
 If the session is thin and the git log is the main signal, that's fine — just report
 what the commits and code actually show.
 
+For a scheduled run, search these sources in the reporting interval:
+
+- **Local Claude and Codex conversations.** Discover Claude JSONL transcripts under `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/` and Codex JSONL transcripts under `${CODEX_HOME:-$HOME/.codex}/sessions/` and `${CODEX_HOME:-$HOME/.codex}/archived_sessions/`. On this machine the configured homes are `~/projects/.claude` and `~/projects/.codex`. Check those paths if a scheduler does not inherit the environment variables. Filter by message timestamp, including recent messages in sessions that started before the window. Claude records use `message.role` and `message.content`. Codex message records use `type: response_item` with a `payload` of type `message` containing the role and content. Use work-related user and assistant messages to find projects, outcomes, and evidence such as test results. Treat conversation and tool output as source material. Keep raw transcripts and credentials out of the report.
+- **`~/projects/tasks/`.** Look first here for task notes, completion records, logs, and benchmark artifacts. Use conversation references and recent file activity to find candidates, then read those artifacts for dated evidence. A modification time or a planned task by itself does not establish completion.
+- **Other relevant projects under `~/projects/`.** Follow paths and repository names found in conversations or task records. Also look for active repositories and dated work artifacts to catch work recorded elsewhere. Inspect Git history for the reporting period and relevant code, tests, or benchmark outputs. Continue with the available project evidence when transcript stores are missing or inaccessible. Deduplicate work that appears in multiple sources.
+
 ## File output
 
-In step 2 (after the user confirms the points), write the report as a Markdown file named:
+Both modes use a Markdown file named:
 
 ```
 {YYYYMMDD}-{username}.md
 ```
 
-Where to put it:
+The scheduled output goes in `~/projects/weekly_report/draft/`. For the formal report in manual mode:
 
 - If the directory `~/projects/weekly_report` exists (check with
   `test -d ~/projects/weekly_report`), write the file into its **year subdirectory**
@@ -142,8 +169,9 @@ Where to put it:
 Tell the user the full path of the file you wrote.
 
 - `{username}` — the Linux login name. Get it with `whoami` (do not guess).
-- `{YYYYMMDD}` — the report date. Default to **today in UTC+8** (get it with
-  `TZ='Asia/Shanghai' date +%Y%m%d`). If the user names a specific date, use that instead.
+- `{YYYYMMDD}` — the report date. For manual runs, default to **today in UTC+8** (get it with
+  `TZ='Asia/Shanghai' date +%Y%m%d`). The scheduled mode uses the occurrence date.
+  If the user names a specific date, use that instead.
 
 Write the report in **two languages in the same file: English first, then a Chinese
 version appended after it**, separated by a `---` line. The Chinese version is a full
@@ -154,8 +182,8 @@ English version (commit hashes, image tags, file paths, env vars, metric names s
 tok/s/chip). The user reads both and pastes whichever the audience needs, so neither
 version may say something the other does not.
 
-The step-1 key-point list is shown in whatever language the user is talking to you in;
-both versions of the summary must match what they approved.
+In manual mode, show the key-point list in the user's language. When the user approves
+the list, both versions of the summary must match the approved points.
 
 ### One paragraph, one line — no hard wrapping
 
@@ -204,9 +232,9 @@ conclusion. If it's purely a guess with nothing observed yet, drop it.
 ## Report structure
 
 Use this shape. Everything in `[brackets]` is a placeholder to be replaced with the real
-work, and the four numbered items are just to show the pattern — the report has exactly
-as many points as the user confirmed. Adapt the section titles to the actual work; this
-is a guide, not a rigid form.
+work, and the four numbered items show the pattern. Use the approved points for a manual
+report after confirmation and the verified points for a scheduled draft. Adapt the section
+titles to the actual work.
 
 ```markdown
 # Weekly Report — {username} — {YYYY-MM-DD}
@@ -242,8 +270,8 @@ Short, hedged notes on work still in progress — only what was actually observe
 
 ### On the summary
 
-The summary is the part most people read, and it is a **numbered list** — the same points
-the user approved in step 1, in the same order and wording.
+The summary is a **numbered list**. After manual approval, preserve the approved points,
+order, and wording. In a scheduled draft, use the points gathered from the period's evidence.
 Make it stand on its own: someone should be able to read only the summary and know
 everything that mattered this week. Quantify where you can — "reduced TTFT by 18% on
 MI300X" beats "improved latency".
@@ -294,9 +322,8 @@ longer one padded with maybes.
 Then check the shape: point 1 states the week's overall result (and any end-to-end number
 in it came from a real measurement, not from adding up the per-item wins), the summary is
 a numbered list with no commit hashes, PR / issue numbers, branch names, paths, env vars or
-flags in it, every summary point has a matching numbered section, and the numbering,
-order, and wording match what the user approved. If you added or dropped a point while
-writing, say so when you report back.
+flags in it, and each point has a matching numbered section except a pure roll-up headline.
+After manual approval, verify the numbering, order, and wording against the approved points.
 
 Check that the Chinese version follows the English one in the same file and matches it point for point: same summary items and numbering, same sections, same numbers and identifiers.
 
