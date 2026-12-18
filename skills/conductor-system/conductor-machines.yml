@@ -19,7 +19,7 @@ defaults:
     title: Minimax
     project: Minimax
     description: Minimax
-    milestone: "2026-07-31T00:00:00+08:00"
+    milestone: "2027-01-31T00:00:00+08:00"
     # When computing free time, ignore gaps shorter than this many minutes.
     skip_free_gaps_shorter_than_minutes: 60
 
@@ -46,14 +46,16 @@ machines:
 
   smci355-ccs-aus-m04-13:
     entity_id: 93217950-1b6e-44ba-af96-e47f4973e508
-    pool: MI355X-AIG-SW-FDE-APAC
+    pool: MI355X-AIG-SW-FDE-APAC-Xiaomi-Minimax-Siliconflow
     sku: MI355X
-    notes: MI355X box in APAC (FDE pool). Added 2026-07-20; limits not yet observed.
+    notes: MI355X box in APAC (FDE pool). Added 2026-07-20. reservation_only is False.
 
-    # Not yet confirmed for this machine/pool; start conservative and adjust once
-    # a real create tells you the actual limit.
+    # Observed 2026-12-11: 48h creates succeed. Longer durations were not tried,
+    # so the real ceiling may be higher.
     max_reservation_hours: 48
 
     fallback_chunk_hours: [24, 12, 6]
 
-    furthest_future_booking: unknown
+    # Observed 2026-12-11: 48h chunks were accepted up to ~51 days ahead
+    # (through 2027-01-31); no future-booking rejection was hit.
+    furthest_future_booking: "no limit hit up to ~51 days ahead"
