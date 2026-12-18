@@ -24,12 +24,18 @@ placeholder still in it; Conductor will try to parse `<now-utc>` as a real date 
 fail with a database error.
 
 After Step 0, run every command as `DISABLE_CLI_VERSION_CHECK=1 conductor -o json ...`.
-With `-o json`, stdout carries a single JSON record (errors are
-`{"ok": false, "code": ..., "message": ...}`) and progress goes to stderr.
+With `-o json`, read-only commands (`list`, `my`, `whoami`) print a single JSON
+record on stdout (errors are `{"ok": false, "code": ..., "message": ...}`). Write
+commands (`reservation create` / `edit` / `delete`) also print human progress text
+(`Creating reservations...`, `Reservation ID: ...`) on **stdout** before the JSON, so
+parse only the **last line** of their stdout (e.g. `| tail -n 1`), never the whole
+stream. Success records: create → `{"ok": true, "created_ids": [...]}`, edit →
+`{"ok": true, "reservation_id": ...}`, delete → `{"ok": true, "deleted_ids": [...]}`.
 `DISABLE_CLI_VERSION_CHECK=1` skips the CLI's per-call version check (a network
 round-trip plus a large "Version is stale" panel); the version is checked once, in
-Step 0, instead. The commands below target amd-conductor-cli 4.x; 3.x used a
-different `list` syntax that no longer parses.
+Step 0, instead. The commands below target amd-conductor-cli 5.x (verified on
+5.1.1, 2026-12-18; 4.x used the same syntax). 3.x used a different `list` syntax
+that no longer parses.
 
 ## Configuration
 
@@ -172,7 +178,8 @@ Reservations are shared and hard to undo, so guard each chunk:
    back, skip that chunk and report it.
 2. Run `--dry-run`. Treat it as a syntax/eligibility check, not a guarantee. Its
    JSON echoes the resolved payload — check that `date_start` / `date_end`,
-   `team_id`, and `user_ids` are what you intended before the real create.
+   `team_id`, and `user_ids` are what you intended before the real create (5.x also
+   echoes `secure: false` and `group_restrictions: null`; leave them at defaults).
 3. If dry-run passes, run the real create **at the largest-first size computed in
    Step 3**.
 4. Only if the real create fails on a duration/future-booking limit, retry the same
@@ -208,6 +215,28 @@ in Step 3 will correctly flag it as yours even when a colleague created it.
 If a batch creates multiple chunks, stop at the first failed create and report which
 chunks succeeded (`stop_on_first_create_failure` behavior).
 
+## Editing and Deleting Reservations
+
+`reservation` has exactly three subcommands: `create`, `edit`, `delete` (there is no
+`extend`; extend by editing `--end-date`). `edit` is a write, so prefix `TZ=UTC`, and
+`--dry-run` goes before the subcommand just like create:
+
+```bash
+TZ=UTC DISABLE_CLI_VERSION_CHECK=1 conductor -o json reservation --dry-run edit \
+  --res '<reservation-id>' --end-date '<new-end-local-iso8601>'
+```
+
+`edit` also takes `--title`, `--project`, `--milestone`, `--description`,
+`--add-user` / `--remove-user`, `--add-team` / `--remove-team`, `--start-date`. When
+extending, re-check overlaps for the added window first, same as Step 4.
+
+```bash
+DISABLE_CLI_VERSION_CHECK=1 conductor -o json reservation delete '<reservation-id>' [...]
+```
+
+Delete is permanent and frees the slot for anyone — only delete when the user asks,
+name the exact reservation(s) first, and verify afterwards.
+
 ## Platform Limits and Gotchas
 
 - **Real create is the source of truth.** `--dry-run` can pass while the create
@@ -233,9 +262,12 @@ chunks succeeded (`stop_on_first_create_failure` behavior).
   In `-o json` mode this is misreported as `"code": "connection_error"` — it is not
   a network problem. `TZ=UTC` makes `datetime.now()` real UTC; start/end are
   unaffected as long as they carry an explicit offset. Observed on
-  amd-conductor-cli 3.2.0 and still present in 4.3.0 (amd_ats_models 8.3.6,
-  2026-11); re-check before dropping the prefix after an upgrade. Read-only `list`
-  queries are not affected.
+  amd-conductor-cli 3.2.0, 4.3.0 (amd_ats_models 8.3.6), and still present in
+  5.1.1 (amd_ats_models 9.13.10, re-tested 2026-12-18 by running with
+  `TZ=Asia/Shanghai`); re-check before dropping the prefix after an upgrade. Note the
+  bug can't show up on a host whose own clock is UTC — to test it, run with an
+  explicit `TZ=Asia/Shanghai` and a start ~40 min ahead. Read-only `list` queries are
+  not affected.
 - **Branch on the exit code, then read the JSON `code` / `message`.** Exit codes are
   a stable CLI contract; error text is not. In `-o json` mode a failure prints
   `{"ok": false, "code": ..., "message": ..., "exit_code": N}` on stdout:
@@ -247,7 +279,7 @@ chunks succeeded (`stop_on_first_create_failure` behavior).
   | 2 | auth (`401`/`403`) | `references/setup.md` case C |
   | 3 | not found | re-check the entity / reservation ID |
   | 4 | conflict | the window is taken; re-query reservations and re-plan |
-  | 5 | backend unavailable / network | usually VPN/DNS (`references/setup.md` case D) — **but** if `message` contains `more than 6 hours in the past`, it is the `TZ=UTC` bug above, not the network |
+  | 5 | backend unavailable / network | usually VPN/DNS (`references/setup.md` case D) — **but** client-side pydantic validation errors are also reported as `connection_error` / exit 5: `more than 6 hours in the past` is the `TZ=UTC` bug above, `milestone should be greater than or equal to date_end` is the milestone cap. Neither is a network problem |
   | 6 | timeout | retry once; if it persists, report |
   | 7 | precondition failed | report `message` to the user |
   | 10 | unexpected | report `message` to the user |

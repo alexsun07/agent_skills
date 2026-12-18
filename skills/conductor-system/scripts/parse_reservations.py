@@ -110,7 +110,7 @@ def main():
         _warn(warnings, f"could not parse --now {args.now!r}; using current time")
         now = datetime.now(timezone.utc)
 
-    # CLI >= 4 wraps results as {"reservations": [...], "count": N, "has_more": bool};
+    # CLI >= 4 (verified through 5.1.1) wraps results as {"reservations": [...], "count": N, "has_more": bool};
     # 3.x used {"ok": true, "items": [...]}. Accept both, and a bare list too, in
     # case a future version changes the envelope again.
     if isinstance(data, dict):

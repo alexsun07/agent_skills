@@ -9,7 +9,7 @@ Anything else maps to one of the cases below.
 ## A. `command not found`
 
 The CLI isn't installed. Install the latest version (the skill's commands target
-4.x; 3.x has an incompatible `list` syntax):
+5.x, verified on 5.1.1; 3.x has an incompatible `list` syntax):
 
 ```bash
 python3 -m pip install --user --upgrade amd-conductor-cli \
@@ -23,6 +23,12 @@ the shebang with `head -1 "$(which conductor)"` — e.g. `#!/usr/bin/python3` me
 run `/usr/bin/python3 -m pip ...`. Upgrading with a different interpreter installs a
 second copy and leaves `conductor` on the old version. Confirm with
 `conductor --version`.
+
+Before upgrading, save `python3 -m pip freeze --user` so you can roll back: a major
+upgrade also bumps `amd_ats_models`, `at_scale_python_api`, and `conductor_sdk`, so
+roll back by reinstalling all four pinned versions from that freeze, not only the
+CLI. After upgrading, re-test the read commands, a `--dry-run` create, and the
+`TZ=UTC` bug (see SKILL.md) before trusting the new version.
 
 ## B. Keyring / D-Bus traceback
 
