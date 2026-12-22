@@ -59,3 +59,109 @@ machines:
     # Observed 2026-12-11: 48h chunks were accepted up to ~51 days ahead
     # (through 2027-01-31); no future-booking rejection was hit.
     furthest_future_booking: "no limit hit up to ~51 days ahead"
+
+  smci355-ccs-aus-n04-09:
+    entity_id: c68f5ec0-96fd-45d0-941a-b3299685638a
+    pool: MI355X-AIG-SW-FDE-APAC-Xiaomi-Minimax-Siliconflow
+    sku: MI355X
+    notes: MI355X box in APAC (FDE pool), same pool as m04-13. Added 2026-12-22. reservation_only is False.
+
+    # Observed 2026-12-22: a 48h create succeeded. Longer durations were not tried,
+    # so the real ceiling may be higher.
+    max_reservation_hours: 48
+
+    fallback_chunk_hours: [24, 12, 6]
+
+    # Not yet observed on this machine. On m04-13 (same pool) no limit was hit up
+    # to ~51 days ahead.
+    furthest_future_booking: "unknown"
+
+  smci355-ccs-aus-m09-09:
+    entity_id: 05542c02-ae88-4c3d-9a56-5d1b658804d5
+    pool: MI350X-AIG-SW-Shared-Pool
+    sku: MI355X
+    notes: 8x MI355X, shared pool (heavily contended). Added 2026-12-22. reservation_only is False.
+
+    # Pool setting read from Conductor 2026-12-22 (reservation_duration_limit = 24h).
+    # No reservation has been created on this machine yet.
+    max_reservation_hours: 24
+
+    fallback_chunk_hours: [12, 6]
+
+    # Pool setting read from Conductor 2026-12-22 (furthest_future_reservation = 24h).
+    furthest_future_booking: "~24h from now"
+
+  smci355-ccs-aus-n01-13:
+    entity_id: dc6a4f74-3e81-46a5-b05e-a7b91bbeb763
+    pool: MI350X-AIG-SW-Shared-Pool
+    sku: MI355X
+    notes: 8x MI355X, shared pool (heavily contended). Added 2026-12-22. reservation_only is False.
+
+    # Pool setting read from Conductor 2026-12-22 (reservation_duration_limit = 24h).
+    # No reservation has been created on this machine yet.
+    max_reservation_hours: 24
+
+    fallback_chunk_hours: [12, 6]
+
+    # Pool setting read from Conductor 2026-12-22 (furthest_future_reservation = 24h).
+    furthest_future_booking: "~24h from now"
+
+  smci355-ccs-aus-n11-13:
+    entity_id: 55118ac1-9cff-48ec-a3b9-4abb1d96cc74
+    pool: MI350X-AIG-SW-Shared-Pool
+    sku: MI355X
+    notes: 8x MI355X, shared pool (heavily contended). Added 2026-12-22. reservation_only is False.
+
+    # Pool setting read from Conductor 2026-12-22 (reservation_duration_limit = 24h).
+    # No reservation has been created on this machine yet.
+    max_reservation_hours: 24
+
+    fallback_chunk_hours: [12, 6]
+
+    # Pool setting read from Conductor 2026-12-22 (furthest_future_reservation = 24h).
+    furthest_future_booking: "~24h from now"
+
+  smci355-ccs-aus-m08-09:
+    entity_id: fe3b05fb-88d7-4a05-aad7-e262d8c22a5e
+    pool: MI350X-AIG-SW-Shared-Pool
+    sku: MI355X
+    notes: 8x MI355X, shared pool (heavily contended). Added 2026-12-22. reservation_only is False.
+
+    # Pool setting read from Conductor 2026-12-22 (reservation_duration_limit = 24h).
+    # No reservation has been created on this machine yet.
+    max_reservation_hours: 24
+
+    fallback_chunk_hours: [12, 6]
+
+    # Pool setting read from Conductor 2026-12-22 (furthest_future_reservation = 24h).
+    furthest_future_booking: "~24h from now"
+
+  smci355-ccs-aus-n04-05:
+    entity_id: e36f039e-b00f-46d4-9fd0-6adc2fe0e14f
+    pool: MI350X-AIG-SW-Shared-Pool
+    sku: MI355X
+    notes: 8x MI355X, shared pool (heavily contended). Added 2026-12-22. reservation_only is False.
+
+    # Pool setting read from Conductor 2026-12-22 (reservation_duration_limit = 24h).
+    # No reservation has been created on this machine yet.
+    max_reservation_hours: 24
+
+    fallback_chunk_hours: [12, 6]
+
+    # Pool setting read from Conductor 2026-12-22 (furthest_future_reservation = 24h).
+    furthest_future_booking: "~24h from now"
+
+  smci355-1b112-b13-15:
+    entity_id: e55c50a7-7adc-4dcd-8213-81aca1a3d3cd
+    pool: MI350X-AIG-SW-Shared-Pool
+    sku: MI355X
+    notes: 8x MI355X, shared pool (heavily contended). Added 2026-12-22. reservation_only is False.
+
+    # Pool setting read from Conductor 2026-12-22 (reservation_duration_limit = 24h).
+    # No reservation has been created on this machine yet.
+    max_reservation_hours: 24
+
+    fallback_chunk_hours: [12, 6]
+
+    # Pool setting read from Conductor 2026-12-22 (furthest_future_reservation = 24h).
+    furthest_future_booking: "~24h from now"
